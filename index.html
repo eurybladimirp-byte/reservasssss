@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Eury Hair Studio - Reservas</title>
+<style>
+  body { font-family: Arial, sans-serif; margin: 20px; background: #4B0082; color: #fff; }
+  h1, h2 { text-align: center; color: #fff; }
+  .container { max-width: 800px; margin: auto; background: #000; padding: 20px; border-radius: 10px; }
+  label { display: block; margin-top: 10px; color: #fff; }
+  select, input { width: 100%; padding: 8px; margin-top: 5px; border-radius:5px; border:1px solid #fff; background: #4B0082; color: #fff; }
+  button { margin-top: 15px; padding: 10px; width: 100%; background: #fff; color: #4B0082; border: none; border-radius: 5px; cursor: pointer; font-weight: bold; }
+  button:hover { background: #ddd; }
+  .reservas { margin-top: 30px; }
+  .reserva { background: #6a0dad; padding: 10px; margin: 5px 0; border-radius: 5px; color: #fff; }
+  .contador { font-weight: bold; margin-top: 15px; text-align: center; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>✂️✂️ Eury Hair Studio</h1>
+  <h2>Reserva tu cita</h2>
+
+  <label for="nombre">Nombre:</label>
+  <input type="text" id="nombre" placeholder="Tu nombre" required>
+
+  <label for="telefonoCliente">Tu número de WhatsApp:</label>
+  <input type="tel" id="telefonoCliente" placeholder="Ej: 8091234567" required>
+
+  <label for="servicio">Servicio:</label>
+  <select id="servicio">
+    <option value="Niños - 300">Niños - DOP $300</option>
+    <option value="Adolescente - 400">Adolescente - DOP $400</option>
+    <option value="Adulto - 500">Adulto - DOP $500</option>
+    <option value="Facial - 600">Facial - DOP $600</option>
+    <option value="Corte + Facial - 900">Corte + Facial - DOP $900</option>
+    <option value="Servicios a domicilio">Servicios a domicilio</option>
+    <option value="Tintado de ceja con henna - 400">Tintado de ceja con henna - DOP $400</option>
+  </select>
+
+  <label for="fecha">Fecha:</label>
+  <input type="date" id="fecha" required onchange="actualizarHorasDisponibles()">
+
+  <label for="hora">Hora:</label>
+  <select id="hora"></select>
+
+  <button onclick="reservar()">Reservar</button>
+
+  <div class="reservas">
+    <h2>Reservas guardadas</h2>
+    <label for="filtroFecha">Filtrar por fecha:</label>
+    <input type="date" id="filtroFecha">
+    <button onclick="filtrarReservas()">Filtrar</button>
+    <button onclick="mostrarTodas()">Ver todas</button>
+    <div class="contador" id="contador"></div>
+    <div id="listaReservas"></div>
+  </div>
+</div>
+
+<script>
+// Generar horas de 7 AM a 12 AM
+function generarHoras() {
+  let horas = [];
+  for (let h = 7; h <= 24; h++) {
+    let horaReal = h;
+    let ampm = "AM";
+    if (h == 24) { horaReal = 12; ampm = "AM"; }
+    else if (h > 12) { horaReal = h - 12; ampm = "PM"; }
+    let hh = horaReal + ":00 " + ampm;
+    horas.push(hh);
+  }
+  return horas;
+}
+
+function actualizarHorasDisponibles() {
+  const fecha = document.getElementById("fecha").value;
+  const horaSelect = document.getElementById("hora");
+  horaSelect.innerHTML = "";
+  if (!fecha) return;
+
+  let reservas = obtenerReservas();
+  let ocupadas = reservas.filter(r => r.fecha === fecha).map(r => r.hora);
+
+  let horas = generarHoras();
+  horas.forEach(hora => {
+    if (!ocupadas.includes(hora)) {
+      const option = document.createElement("option");
+      option.value = hora;
+      option.textContent = hora;
+      horaSelect.appendChild(option);
+    }
+  });
+
+  if (horaSelect.options.length === 0) {
+    const option = document.createElement("option");
+    option.textContent = "No hay horas disponibles";
+    horaSelect.appendChild(option);
+  }
+}
+
+function obtenerReservas() {
+  return JSON.parse(localStorage.getItem("reservas")) || [];
+}
+
+function guardarReservas(reservas) {
+  localStorage.setItem("reservas", JSON.stringify(reservas));
+}
+
+function reservar() {
+  const nombre = document.getElementById("nombre").value;
+  const telefonoCliente = document.getElementById("telefonoCliente").value;
+  const servicio = document.getElementById("servicio").value;
+  const fecha = document.getElementById("fecha").value;
+  const hora = document.getElementById("hora").value;
+
+  if (!nombre || !fecha || !hora || !telefonoCliente) {
+    alert("Por favor completa todos los campos.");
+    return;
+  }
+
+  let reservas = obtenerReservas();
+  let reservasDia = reservas.filter(r => r.fecha === fecha);
+
+  if (reservasDia.length >= 20) {
+    alert("Lo sentimos, ya no hay citas disponibles para este día.");
+    return;
+  }
+
+  if (hora === "No hay horas disponibles") {
+    alert("Selecciona otra fecha, este día está lleno.");
+    return;
+  }
+
+  const reserva = { nombre, servicio, fecha, hora };
+  reservas.push(reserva);
+  guardarReservas(reservas);
+
+  // WhatsApp barbería
+  const telefonoBarberia = "+18099399469";
+  const mensajeBarberia = `Nueva reserva:%0ACliente: ${nombre}%0AServicio: ${servicio}%0AFecha: ${fecha}%0AHora: ${hora}%0ATel: ${telefonoCliente}`;
+  window.open(`https://wa.me/${telefonoBarberia}?text=${mensajeBarberia}`, "_blank");
+
+  // WhatsApp cliente
+  const mensajeCliente = `✅ Hola ${nombre}, tu cita en Eury Hair Studio quedó reservada.%0A📅 Fecha: ${fecha}%0A⏰ Hora: ${hora}%0A💈 Servicio: ${servicio}%0A¡Te esperamos!`;
+  window.open(`https://wa.me/1${telefonoCliente}?text=${mensajeCliente}`, "_blank");
+
+  mostrarReservas(reservas);
+  actualizarHorasDisponibles();
+}
+
+function mostrarReservas(reservas) {
+  const lista = document.getElementById("listaReservas");
+  lista.innerHTML = "";
+  reservas.forEach(r => {
+    const div = document.createElement("div");
+    div.className = "reserva";
+    div.textContent = `${r.fecha} ${r.hora} - ${r.nombre} (${r.servicio})`;
+    lista.app
